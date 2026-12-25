@@ -6,7 +6,7 @@
 :root{
   --paper:#F2F3F4; --paper2:#E4E6E8; --ink:#141414; --text:#22262A; --mute:#50555A;
   --line:#C6CACD; --rec:#EE2A12; --dark:#1B1B1D; --dark2:#242427; --on-dark:#EEF0F1; --on-dark-mute:#BCC1C5;
-  --jp:"Zen Kaku Gothic Antique","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; --en:var(--jp); --mono:var(--jp);
+  --jp:"Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; --en:var(--jp); --mono:var(--jp);
   --w:1200px; --gut:24px; --ease:cubic-bezier(.22,1,.36,1); --io:cubic-bezier(.45,0,.55,1); --hdr:72px;
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -1015,3 +1015,59 @@ html.js body:not(.is-ready) .fv-up,html.js body:not(.is-ready) .win{filter:none;
 @media (max-width:560px){.sec.sec-fv .fv-eyebrow{font-size:15px}}
 /* フォームの送信ボタン横の注意書き2つの高さと大きさをそろえる */
 .ct-send .ct-note,.ct-send .ct-pp{margin:0;font-size:14px;line-height:1.7}
+
+/* ============================================================
+   2026-12-24 場面の見出しは場面の名前だけ（けいたろさん「私たちについてなどって普通入れるのか」）
+   ★小さいラベル→大きいキャッチ→太字の一文→説明、と重ねない。見出し1つ＋文章。見出しの上に小さい文字を置かない
+   ============================================================ */
+.sec .sec-title,.sec .cta-title{margin-top:0}
+.sec.sec-fv .fv-title{margin-top:0}
+.sec.sec-statement .sec-lead{font-size:var(--f3);line-height:1.6;margin-top:32px}
+.sec .pt-title{font-size:var(--f3);line-height:1.5}
+.sec .pt-lead{margin-top:12px}
+.sec .tl-meta{display:inline;margin-right:.5em}
+.sec .tl-title{display:inline;margin:0}
+.sec .tl-text{margin-top:12px}
+@media (min-width:1280px){
+  .st-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr}
+  .st-main>.sec-head{grid-column:1;grid-row:1;margin-bottom:32px}
+  .st-main .st-body{grid-column:1;grid-row:2;align-self:start}
+  .st-main .st-fig{grid-column:2;grid-row:1/span 2;align-self:center}
+  .sec-service .sec-head{align-items:start}
+  .sec-service .sec-head>.sec-title{grid-row:1;grid-column:1;margin-top:0;align-self:start}
+  .sec-service .sec-head>.sec-lead{grid-row:1;grid-column:2;margin:.5em 0 0;align-self:start}
+  .cta-grid{align-items:start}
+}
+@media (min-width:1280px){.sec.sec-fv .fv-lead{max-width:none}}
+
+/* ============================================================
+   2026-12-25 参考7社（FUNTECH・エクセルプロ・福岡AIクリエイティブ・ラップ・SPADE・マッドハウス・GEEK）の共通点に寄せる
+   ★決まりは4つだけ：①日本語は Noto Sans JP ②場面の見出し・電話番号・番号だけ縦長の太い英字（--cond）
+     ③色は白・黒・赤1色 ④飾り（波・カメラの枠・影）を置かず写真を見せる。これ以外の書体・色・飾りを足さない
+   ============================================================ */
+:root{--paper:#fff;--cond:"Sofia Sans Extra Condensed","Arial Narrow",var(--jp);--f1:clamp(30px,3.75vw,62px);--en-size:clamp(56px,5.6vw,92px)}
+body{letter-spacing:0;line-height:1.85}
+.sec-process{background:#F3F4F5}
+/* 見出し＝英字（大）＋日本語（小）の1組 */
+.sec-h{margin:0;font-weight:700}
+.sec-en{display:block;font-family:var(--cond);font-weight:800;font-size:var(--en-size);line-height:.86;letter-spacing:-.005em;text-transform:uppercase;color:var(--ink)}
+.on-dark .sec-en,.sec-cta .sec-en{color:#fff}
+.sec .sec-h .sec-title,.sec .sec-h .cta-title{display:block;margin-top:14px;font-size:var(--f4);line-height:1.5;font-weight:700}
+.sec .cta-tel{font-family:var(--cond);font-weight:800;font-size:var(--en-size);line-height:.95;letter-spacing:0}
+.sec .tl-meta{font-family:var(--cond);font-weight:800;font-size:1.9em;line-height:1;vertical-align:-.06em;margin-right:.35em;color:var(--rec-ink,#CB1E0B)}
+.sec .fv-title{font-weight:700;line-height:1.36}
+/* 最初の画面＝写真だけを見せる */
+.sec-fv{background:#fff}
+.fv-stage,.fv-stage .win,.fv-stage .vf{background:none;border:0;box-shadow:none}
+.vf-screen{inset:0}
+.fv-stage .win-cap{background:none;color:var(--ink);text-align:left;padding:8px 0 0}
+/* 事業内容＝影をやめ、上の細い線だけで分ける */
+.sv-stack .sv-card{background:#1B1B1D;box-shadow:none;border-top:1px solid #55575C;padding-inline:0}
+@media (max-width:560px){:root{--en-size:58px}}
+@media (min-width:1280px){.sec-service .sec-head>.sec-h{grid-row:1;grid-column:1}.sec-service .sec-head>.sec-lead{align-self:end;margin:0}}
+.site-header{background:rgba(255,255,255,.96)}
+.vf-screen::after{content:none}
+.fv-stage{padding:0;gap:6px}
+/* 事業内容は重ねず、上から順に並べる */
+.sv-stack .sv-card{position:relative;top:auto!important}
+.vf-scan{display:none}

@@ -344,7 +344,7 @@
 					v = Math.sin(x * 0.011 + t * 0.9) * Math.sin(y * 0.015 - t * 0.6) + Math.sin((x + y) * 0.006 + t * 0.45) + 0.6 * Math.sin((x - y) * 0.009 - t * 0.7);
 					v = (v + 2.6) / 5.2; // 0〜1
 					v = v * v * v;
-					ctx.fillStyle = v > 0.62 ? 'rgba(255,52,28,' + (Math.min(0.85, v + 0.1) * k).toFixed(2) + ')' : 'rgba(238,240,241,' + ((0.07 + v * 0.9) * k).toFixed(2) + ')';
+					ctx.fillStyle = 'rgba(238,240,241,' + ((0.06 + v * 0.4) * k).toFixed(2) + ')';
 					r = 1.4 + v * 2.2 * k;
 					ctx.fillRect(x - r, y - r, r * 2, r * 2);
 				}
