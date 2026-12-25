@@ -1071,3 +1071,4 @@ body{letter-spacing:0;line-height:1.85}
 /* 事業内容は重ねず、上から順に並べる */
 .sv-stack .sv-card{position:relative;top:auto!important}
 .vf-scan{display:none}
+@media (max-width:360px){.sec .cta-tel{font-size:50px}} /* 320 幅で番号の右端が画面から 1px 出ていた */
