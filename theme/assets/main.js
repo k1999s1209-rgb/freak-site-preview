@@ -62,6 +62,16 @@
 	/* ---------- 現れる演出の受け皿（.reveal に is-in を付けるだけ） ----------
 	   見た目（どう現れるか）は CSS 側で .reveal / .reveal.is-in に書く。
 	   reduce のときは何もしない（CSS 側で最初から見えている）。 */
+	/* 2026-12-25 英字の見出しを1文字ずつに分ける（下から順に上がる。動きは CSS）。読み上げには元の言葉を残す */
+	if (!reduce) {
+		[].slice.call(document.querySelectorAll('.sec-en')).forEach(function (el) {
+			var word = el.textContent, vis = document.createElement('span'), sr = document.createElement('span');
+			vis.className = 'sec-en-v'; vis.setAttribute('aria-hidden', 'true');
+			sr.className = 'sec-en-sr'; sr.textContent = word;
+			word.split('').forEach(function (c, i) { var b = document.createElement('i'); b.textContent = c; b.style.setProperty('--c', i); vis.appendChild(b); });
+			el.textContent = ''; el.appendChild(sr); el.appendChild(vis);
+		});
+	}
 	if (!reduce && 'IntersectionObserver' in window) {
 		var io = new IntersectionObserver(function (entries) {
 			entries.forEach(function (e) {
@@ -100,7 +110,7 @@
 			// ② 四隅の角をファインダーの位置へ
 			setTimeout(function () {
 				var vf = document.getElementById('vf');
-				if (!vf) return;
+				if (!vf || !vf.closest('.sec-fv')) return; // 2026-12-25 写真の枠は次の場面へ移した＝角は動かさない
 				var r = vf.getBoundingClientRect();
 				var W = innerWidth, H = innerHeight, m = 24, s = 44;
 				// スマホではファインダーが画面の下にある → 同じ大きさの枠を画面の真ん中に置いて寄せる（角と文字が画面の外へ出ないように）
@@ -189,12 +199,13 @@
 		setTimeout(function () { next(); setInterval(next, 6500); }, 9000);
 	}
 	if (vfTime && !reduce) {
-		var vt0 = performance.now();
+		var vt0 = 0; // 2026-12-25 写真が見えた時から 0 で数え始める
 		var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
 		// 2026-11-15：見えていないときは書き換えない（書き換えのたびに配置の計算が要るため。vfSeen は上の写真送りと共用）
 		setInterval(function () {
 			if (!vfSeen || document.hidden) return;
-			var f = Math.floor((performance.now() - vt0) / 1000 * 24) + 72;
+			if (!vt0) { if (!vfTime.closest('.is-in')) return; vt0 = performance.now(); }
+			var f = Math.floor((performance.now() - vt0) / 1000 * 24);
 			var sec = Math.floor(f / 24), min = Math.floor(sec / 60);
 			vfTime.textContent = '00:' + pad2(min % 60) + ':' + pad2(sec % 60) + ':' + pad2(f % 24);
 		}, 1000 / 12);
@@ -318,9 +329,10 @@
 
 /* 2026-11-17 絹の帯：最初の画面が見えていない間は流れを止める（見えない所で動かし続けない） */
 (function () {
-	var silk = document.querySelector('.fv-silk');
-	if (!silk || !('IntersectionObserver' in window)) return;
-	new IntersectionObserver(function (es) { silk.classList.toggle('is-off', !es[0].isIntersecting); }).observe(silk);
+	var silks = [].slice.call(document.querySelectorAll('.fv-silk,.fv-photo'));
+	if (!silks.length || !('IntersectionObserver' in window)) return;
+	var so = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('is-off', !e.isIntersecting); }); });
+	silks.forEach(function (el) { so.observe(el); });
 })();
 
 /* 2026-11-17 事業内容の黒い背景＝光の点（E案）。26px おきの小さな四角で、明るさ＝ゆっくり動く波の重ね合わせ。いちばん明るい所だけ朱。
@@ -344,7 +356,7 @@
 					v = Math.sin(x * 0.011 + t * 0.9) * Math.sin(y * 0.015 - t * 0.6) + Math.sin((x + y) * 0.006 + t * 0.45) + 0.6 * Math.sin((x - y) * 0.009 - t * 0.7);
 					v = (v + 2.6) / 5.2; // 0〜1
 					v = v * v * v;
-					ctx.fillStyle = 'rgba(238,240,241,' + ((0.06 + v * 0.4) * k).toFixed(2) + ')';
+					ctx.fillStyle = v > 0.62 ? 'rgba(255,52,28,' + (Math.min(0.85, v + 0.1) * k).toFixed(2) + ')' : 'rgba(238,240,241,' + ((0.07 + v * 0.7) * k).toFixed(2) + ')';
 					r = 1.4 + v * 2.2 * k;
 					ctx.fillRect(x - r, y - r, r * 2, r * 2);
 				}
@@ -408,7 +420,12 @@
 	if (!cards.length) return;
 	var fit = function () {
 		var vh = window.innerHeight, i, c, base, h;
-		for (i = 0; i < cards.length; i++) cards[i].style.top = '';
+		for (i = 0; i < cards.length; i++) { cards[i].style.top = ''; cards[i].style.minHeight = ''; }
+		if (getComputedStyle(cards[0]).position === 'sticky') { // 2026-12-25 高さをそろえる（低いカードの下から、前のカードの文字がはみ出さないように）
+			h = 0;
+			for (i = 0; i < cards.length; i++) h = Math.max(h, cards[i].offsetHeight);
+			for (i = 0; i < cards.length; i++) cards[i].style.minHeight = h + 'px';
+		}
 		for (i = 0; i < cards.length; i++) {
 			c = cards[i];
 			if (getComputedStyle(c).position !== 'sticky') continue;
@@ -417,6 +434,24 @@
 			if (base + h > vh - 8) c.style.top = Math.round(vh - h - 8) + 'px';
 		}
 	};
+	/* 2026-12-25 次のカードが上に来るにつれて、前のカードが少し小さく・暗くなって奥へ下がる（測るのを先、書くのを後。1コマに1回・場面が近い時だけ） */
+	var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches, near = false, pend = false, lastP = [];
+	var depth = function () {
+		pend = false;
+		if (!near || still || getComputedStyle(cards[0]).position !== 'sticky') return;
+		var tops = [], j, p, hh = cards[0].offsetHeight || 1;
+		for (j = 0; j < cards.length; j++) tops.push(cards[j].parentNode.getBoundingClientRect().top + cards[j].offsetTop);
+		for (j = 0; j < cards.length - 1; j++) {
+			p = Math.min(1, Math.max(0, 1 - (tops[j + 1] - tops[j]) / hh));
+			p = Math.round(p * 100) / 100;
+			if (p !== lastP[j]) { lastP[j] = p; cards[j].style.setProperty('--p', p); }
+		}
+	};
+	var askDepth = function () { if (!pend) { pend = true; requestAnimationFrame(depth); } };
+	if ('IntersectionObserver' in window) {
+		new IntersectionObserver(function (es) { near = es[es.length - 1].isIntersecting; if (near) askDepth(); }).observe(cards[0].parentNode);
+		window.addEventListener('scroll', askDepth, { passive: true });
+	}
 	var t; var ask = function () { clearTimeout(t); t = setTimeout(fit, 120); };
 	window.addEventListener('load', fit);
 	window.addEventListener('resize', ask);
