@@ -70,8 +70,7 @@ html.js .intro.is-gone{display:none}
 .intro-corner.c-tr{top:24px;right:24px;border-top-width:2px;border-right-width:2px}
 .intro-corner.c-bl{bottom:24px;left:24px;border-bottom-width:2px;border-left-width:2px}
 .intro-corner.c-br{bottom:24px;right:24px;border-bottom-width:2px;border-right-width:2px}
-.intro-curtain{position:absolute;inset:0;background:var(--ink);transform:translateY(-101%)}
-.intro-curtain.is-run{transform:translateY(101%);transition:transform 1.8s var(--io)}
+.intro-iris{position:absolute;inset:0;width:100%;height:100%}
 
 /* ---------- ヘッダー ---------- */
 .site-header{position:fixed;top:0;left:0;right:0;z-index:100;height:var(--hdr);display:flex;align-items:center;gap:32px;padding:0 max(var(--gut),calc((100vw - 1360px)/2));background:rgba(242,243,244,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid transparent;transition:transform .65s var(--ease),border-color .3s}
@@ -1071,7 +1070,7 @@ body{letter-spacing:0;line-height:1.85}
 
 /* ============================================================
    2026-12-25 背景と、スクロールした時の見せ方（けいたろさん「シンプルすぎる・前あった背景・スライドした時の工夫」）
-   ★動きは3つだけ：①英字見出し＝1文字ずつ上がる ②写真＝赤い幕が横に抜けて現れる ③事業内容＝カードが重なり、前のカードが奥へ下がる
+   ★動きは3つだけ：①英字見出し＝1文字ずつ上がる ②写真＝光って、寄りから引きへ戻って現れる（12-26 に赤い幕から変更） ③事業内容＝カードが重なり、前のカードが奥へ下がる
      これ以外の動きを足さない（統一感）。動きを減らす設定の端末では全部止まる
    ============================================================ */
 .sec-fv,.sec-cta{position:relative;overflow:hidden}
@@ -1087,15 +1086,19 @@ html.js .sec-en.reveal .sec-en-v i{transform:translateY(112%);transition:transfo
 html.js .sec-en.reveal.is-in .sec-en-v i{transform:none}
 /* ② */
 .frame.reveal .frame-ph{position:relative;overflow:hidden}
-html.js .frame.reveal .frame-ph{clip-path:inset(0 100% 0 0);transition:clip-path .7s cubic-bezier(.7,0,.2,1)}
-html.js .frame.reveal.is-in .frame-ph{clip-path:inset(0)}
-html.js .frame.reveal .frame-ph::after{content:"";position:absolute;inset:0;z-index:3;background:#CB1E0B;pointer-events:none;transition:transform .8s cubic-bezier(.7,0,.2,1) .5s}
-html.js .frame.reveal.is-in .frame-ph::after{transform:translateX(101%)}
+/* 2026-12-26 赤い幕が横に抜ける動きをやめ、光って寄りから引きへ戻る形に（最初の画面・写真の切り替えとそろえた） */
+html.js .frame.reveal .frame-ph{clip-path:none;opacity:0;transition:opacity .22s linear}
+html.js .frame.reveal.is-in .frame-ph{clip-path:none;opacity:1}
+html.js .frame.reveal .frame-ph::after{content:"";position:absolute;inset:0;z-index:7;background:radial-gradient(circle at 50% 45%,#fff 0,#FFFBF8 55%,#FFEDE4 100%);pointer-events:none;transition:opacity .9s cubic-bezier(.3,0,.3,1) .16s}
+html.js .frame.reveal.is-in .frame-ph::after{opacity:0}
+html.js .frame.reveal .frame-ph img{scale:1.32;rotate:-3deg;transition:scale 1.9s cubic-bezier(.25,.5,.15,1) .2s,rotate 1.9s cubic-bezier(.25,.5,.15,1) .2s}
+html.js .frame.reveal.is-in .frame-ph img{scale:1;rotate:0deg}
 /* ③ */
 .sv-stack .sv-card{background:#26272B;box-shadow:0 -14px 30px rgba(0,0,0,.35);transform:scale(calc(1 - var(--p,0)*.05));transform-origin:50% 0}
 .sv-stack .sv-card::after{content:"";position:absolute;inset:0;z-index:4;background:#141416;opacity:calc(var(--p,0)*.6);pointer-events:none}
 @media (prefers-reduced-motion:reduce){
-  html.js .frame.reveal .frame-ph{clip-path:none;transition:none}
+  html.js .frame.reveal .frame-ph{clip-path:none;opacity:1;transition:none}
+  html.js .frame.reveal .frame-ph img{scale:1;rotate:0deg;transition:none}
   html.js .frame.reveal .frame-ph::after{content:none}
   .sv-stack .sv-card{transform:none}.sv-stack .sv-card::after{content:none}
 }
@@ -1130,3 +1133,28 @@ html.js .frame.reveal.is-in .frame-ph::after{transform:translateX(101%)}
 html.js .st-stage.reveal .vf-hud-tl{opacity:0;transition:opacity .3s 1.1s}
 html.js .st-stage.reveal.is-in .vf-hud-tl{opacity:1}
 @media (max-width:560px){.st-stage .vf .vf-hud-tl{top:10px;left:10px;padding:5px 8px;font-size:16px}}
+
+/* ============================================================
+   2026-12-26 切り替わり方（けいたろさん「スワイプは好きではない→寄る・回る・光る」）
+   開いた時＝絞り羽根（main.js の iris）。数字は手前へ迫り、写真は寄りから引きへ戻る
+   ============================================================ */
+.intro.is-zoom .intro-tc{transform:translate(-50%,-50%) scale(5);opacity:0;transition:transform .62s cubic-bezier(.6,0,.9,.5),opacity .2s .4s}
+.intro.is-zoom .intro-corner{opacity:0;transition:opacity .25s}
+.fv-photo-img{transition:scale 2.1s cubic-bezier(.3,.3,.1,1) .3s,rotate 2.1s cubic-bezier(.3,.3,.1,1) .3s}
+html.js body:not(.is-ready) .fv-photo-img{scale:1.6;rotate:-9deg;transition:none}
+html.js .sec-fv .fv-up{transition:transform .8s var(--ease),opacity .6s linear}
+html.js body:not(.is-ready) .sec-fv .fv-up{opacity:0;filter:none}
+body.is-ready .fv-title .ln-in{transition-delay:calc(.6s + var(--i,0) * 90ms)}
+html.js body.is-ready .sec-fv .fv-lead{transition-delay:.95s}
+html.js body.is-ready .sec-fv .fv-btns{transition-delay:1.1s}
+/* 私たちについての写真＝前の写真が寄っていき、光って次の写真に替わる（上から下へ流れる動きはやめた） */
+.vf-shot.is-prev .vf-img{animation:vfOut .6s cubic-bezier(.4,0,.9,.6) both}
+.vf-shot.is-wipe{animation:vfIn .3s linear .3s both}
+.vf-shot.is-cur.is-wipe .vf-img{animation:vfPull 2s cubic-bezier(.25,.5,.15,1) .3s both}
+.vf-scan{display:block;inset:0;height:auto;transform:none;opacity:0;background:radial-gradient(circle at 50% 45%,#fff 0,rgba(255,252,249,.96) 45%,rgba(255,236,226,.85) 100%)}
+.vf-scan.is-run{animation:vfFlash 1s linear both}
+@keyframes vfOut{to{transform:scale(1.5) rotate(4deg)}}
+@keyframes vfIn{from{opacity:0}to{opacity:1}}
+@keyframes vfPull{from{transform:scale(1.32) rotate(-3deg)}to{transform:none}}
+@keyframes vfFlash{0%,20%{opacity:0}38%{opacity:.9}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.fv-photo-img{transition:none}}

@@ -84,13 +84,68 @@
 	}
 
 	/* ---------- Freak：開いたとき（約 3 秒）----------
-	   ①タイムコードが 0.9 秒で 00:00:02:24 まで進む ②四隅の角がファインダーへ縮む（0.9 秒）
-	   ③幕が上→下へ通り抜ける（1.8 秒・power1.inOut 相当）④幕が画面を覆った瞬間に下の画面へ切り替え、キャッチが行ごとに出る
-	   ★load のあとに始める。6 秒の保険で必ず抜ける。reduce なら何もしない。 */
+	   ①タイムコードが 0.9 秒で 3 秒まで進む ②数字が手前へ迫る ③カメラの絞り羽根が回りながら閉じ、中心が光る
+	   ④閉じ切った瞬間に下の画面へ切り替え、羽根が回りながら開く（写真は寄りから引きへ・CSS）
+	   ★2026-12-26 けいたろさん「スワイプがあまり好きではない」→ 上から下へ通り抜ける幕をやめた。戻さない。
+	   ★load のあとに始める。6.5 秒の保険で必ず抜ける。reduce なら何もしない。 */
 	var body = document.body;
 	var intro = document.getElementById('intro');
 	var ready = function () { body.classList.add('is-ready'); };
 	var finish = function () { ready(); if (intro) { intro.classList.add('is-open', 'is-gone'); } };
+	var iris = function (t0) {
+		var cv = document.getElementById('introIris'), ctx = cv && cv.getContext('2d');
+		if (!ctx) { finish(); return; }
+		var W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio || 1, 1.5), N = 9, STEP = Math.PI * 2 / N;
+		cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0);
+		var cx = W / 2, cy = H / 2, diag = Math.sqrt(W * W + H * H), R = diag / 2 / Math.cos(STEP / 2) * 1.03, L = diag * 1.6;
+		var CLOSE = 1160, SHUT = 1720, OPEN = 1840, END = 2960, opened = false;
+		var clamp = function (v) { return Math.min(1, Math.max(0, v)); };
+		// r＝穴の大きさ、a＝羽根の回り具合、veil＝穴の中の明るさ、core＝中心の光
+		var draw = function (r, a, veil, core) {
+			var i, a0, a1, d0, d1, x0, y0, x1, y1, l;
+			ctx.clearRect(0, 0, W, H);
+			if (veil > 0.01) { ctx.fillStyle = 'rgba(255,246,240,' + veil.toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+			ctx.lineJoin = 'round';
+			for (i = 0; i < N; i++) {
+				a0 = a + i * STEP; a1 = a0 + STEP;
+				d0 = a0 - STEP / 2 + Math.PI / 2; d1 = d0 + STEP; // となり合う 2 辺の向き
+				x0 = cx + r * Math.cos(a0); y0 = cy + r * Math.sin(a0); x1 = cx + r * Math.cos(a1); y1 = cy + r * Math.sin(a1);
+				l = Math.pow(0.5 + 0.5 * Math.cos(d0 + 2.3), 1.6); // 左上から光が当たる金属の羽根
+				var mx = Math.cos(d0 + STEP / 2), my = Math.sin(d0 + STEP / 2);
+				var g = ctx.createLinearGradient(x0, y0, x0 + mx * diag * 0.55, y0 + my * diag * 0.55);
+				g.addColorStop(0, 'rgb(' + Math.round(26 + 44 * l) + ',' + Math.round(26 + 45 * l) + ',' + Math.round(28 + 48 * l) + ')');
+				g.addColorStop(1, 'rgb(' + Math.round(10 + 14 * l) + ',' + Math.round(10 + 14 * l) + ',' + Math.round(11 + 15 * l) + ')');
+				ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + Math.cos(d0) * L, y0 + Math.sin(d0) * L);
+				ctx.lineTo(x1 + Math.cos(d1) * L, y1 + Math.sin(d1) * L); ctx.lineTo(x1, y1); ctx.closePath();
+				ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = g; ctx.lineWidth = 1.5; ctx.stroke();
+			}
+			for (i = 0; i < N; i++) { // 羽根のふち
+				a0 = a + i * STEP; d0 = a0 - STEP / 2 + Math.PI / 2;
+				x0 = cx + r * Math.cos(a0); y0 = cy + r * Math.sin(a0);
+				var e = ctx.createLinearGradient(x0, y0, x0 + Math.cos(d0) * diag * 0.5, y0 + Math.sin(d0) * diag * 0.5);
+				e.addColorStop(0, 'rgba(255,255,255,.55)'); e.addColorStop(1, 'rgba(255,255,255,.05)');
+				ctx.beginPath(); ctx.moveTo(cx + r * Math.cos(a0 - STEP), cy + r * Math.sin(a0 - STEP)); ctx.lineTo(x0, y0);
+				ctx.lineTo(x0 + Math.cos(d0) * L, y0 + Math.sin(d0) * L); ctx.strokeStyle = e; ctx.lineWidth = 1; ctx.stroke();
+			}
+			if (core > 0.01) {
+				var q = Math.min(W, H) * (0.25 + 0.55 * core), c = ctx.createRadialGradient(cx, cy, 0, cx, cy, q);
+				c.addColorStop(0, 'rgba(255,250,245,' + core.toFixed(3) + ')'); c.addColorStop(0.12, 'rgba(255,190,165,' + (core * 0.8).toFixed(3) + ')');
+				c.addColorStop(0.4, 'rgba(238,42,18,' + (core * 0.38).toFixed(3) + ')'); c.addColorStop(1, 'rgba(238,42,18,0)');
+				ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
+			}
+		};
+		draw(R, 0, 0, 0); // 数字が進む間に 1 回描いて準備を済ませる（閉じ始めに引っかかるのを防ぐ）
+		var frame = function (now) {
+			var t = now - t0, p, core = clamp(1 - Math.abs(t - 1790) / (t < 1790 ? 170 : 420));
+			if (t >= SHUT && !opened) { opened = true; draw(0, 2.1, 0, core); intro.classList.add('is-open'); ready(); requestAnimationFrame(frame); return; }
+			if (t >= END) { intro.classList.add('is-gone'); return; }
+			if (t < CLOSE) { requestAnimationFrame(frame); return; }
+			if (t < OPEN) { p = clamp((t - CLOSE) / (SHUT - CLOSE)); p = p * p * (3 - 2 * p); draw(R * (1 - p), 2.1 * p, 0, core * core); }
+			else { p = clamp((t - OPEN) / (END - OPEN)); var o = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; draw(R * o, 2.1 + 1.9 * o, 0.75 * Math.pow(1 - p, 2.2), core * core); }
+			requestAnimationFrame(frame);
+		};
+		requestAnimationFrame(frame);
+	};
 	if (!intro || reduce) {
 		finish();
 	} else {
@@ -107,31 +162,6 @@
 				if (p < 1) requestAnimationFrame(tick); else if (timeEl) timeEl.textContent = '00:00:03:00';
 			};
 			requestAnimationFrame(tick);
-			// ② 四隅の角をファインダーの位置へ
-			setTimeout(function () {
-				var vf = document.getElementById('vf');
-				if (!vf || !vf.closest('.sec-fv')) return; // 2026-12-25 写真の枠は次の場面へ移した＝角は動かさない
-				var r = vf.getBoundingClientRect();
-				var W = innerWidth, H = innerHeight, m = 24, s = 44;
-				// スマホではファインダーが画面の下にある → 同じ大きさの枠を画面の真ん中に置いて寄せる（角と文字が画面の外へ出ないように）
-				if (r.top < m || r.bottom > H - m) {
-					var t = Math.max(m, (H - r.height) / 2);
-					r = { left: r.left, right: r.right, top: t, bottom: t + Math.min(r.height, H - m * 2) };
-				}
-				var set = function (sel, x, y) { var c = intro.querySelector(sel); if (c) c.style.transform = 'translate(' + x + 'px,' + y + 'px)'; };
-				set('.c-tl', r.left - m, r.top - m);
-				set('.c-tr', r.right - (W - m), r.top - m);
-				set('.c-bl', r.left - m, r.bottom - (H - m));
-				set('.c-br', r.right - (W - m), r.bottom - (H - m));
-				// 時刻の文字も角と一緒にファインダーの真ん中へ（2026-11-14 依頼者「文字の位置と寄ってくる位置がずれている」）
-				var tc = intro.querySelector('.intro-tc');
-				if (tc) tc.style.transform = 'translate(calc(-50% + ' + ((r.left + r.right) / 2 - W / 2) + 'px), calc(-50% + ' + ((r.top + r.bottom) / 2 - H / 2) + 'px))';
-			}, 900);
-			// ③ 幕
-			setTimeout(function () {
-				var cur = document.getElementById('introCurtain');
-				if (cur) cur.classList.add('is-run');
-			}, 1600);
 			// 2026-11-15：幕が抜ける直前に、最初の画面の写真の展開を裏で済ませておく（抜けた瞬間にまとめて展開して引っかかるのを防ぐ）
 			var fvDecode = function () {
 				[].slice.call(document.querySelectorAll('.sec-fv img')).forEach(function (im) {
@@ -139,9 +169,9 @@
 				});
 			};
 			fvDecode();
-			// ④ 幕が画面を覆った瞬間（1.6 + 0.9 秒）に切り替え
-			setTimeout(function () { intro.classList.add('is-open'); ready(); }, 2500);
-			setTimeout(function () { intro.classList.add('is-gone'); }, 3500);
+			// ②〜④ 絞り羽根
+			setTimeout(function () { intro.classList.add('is-zoom'); }, 1080);
+			iris(t0);
 		};
 		if (document.readyState === 'complete') { setTimeout(run, 150); } else { addEventListener('load', function () { setTimeout(run, 150); }); }
 		setTimeout(run, 2500);   // 写真が遅いときも 2.5 秒で始める
@@ -163,7 +193,7 @@
 	});
 	frameRun();
 
-	/* ---------- ファインダーの写真送り（走査線で上から下へ切り替える・6.5 秒ごと。最初は 9 秒後）---------- */
+	/* ---------- ファインダーの写真送り（2026-12-26 光って、寄りながら切り替わる・6.5 秒ごと。最初は 9 秒後）---------- */
 	var shots = [].slice.call(document.querySelectorAll('.vf-shot'));
 	var scan = document.querySelector('.vf-scan');
 	var noEl = document.getElementById('vfNo');
